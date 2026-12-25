@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One quiet night</title>
+<meta name="description" content="A page from Santa’s log. Scroll slowly, and let the night of 24 December pass.">
+<meta name="theme-color" content="#1b2445">
+<link rel="canonical" href="https://santa.bennison.in/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://santa.bennison.in/">
+<meta property="og:title" content="One quiet night">
+<meta property="og:description" content="A page from Santa’s log. Scroll slowly, and let the night of 24 December pass.">
+<meta property="og:image" content="https://santa.bennison.in/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23101a36'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23f6ead0'/%3E%3C/svg%3E">
+<link rel="preload" href="garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main>
+  <p id="clock" aria-hidden="true">17:00</p>
+
+  <!-- data-from / data-to: when each entry is on screen, 0 = 17:00, 1 = 07:00 -->
+  <div id="log">
+    <section data-from="-1" data-to="0.04">
+      <h1>One quiet night</h1>
+      <p class="small">A page from Santa’s log, 24 December.<br>Scroll slowly.</p>
+    </section>
+    <section data-from="0.06" data-to="0.105">
+      <p>The sleigh is loaded. The reindeer are pretending not to be excited.</p>
+    </section>
+    <section data-from="0.13" data-to="0.18">
+      <p>They lit the tree in the square. From up here it looks like a candle.</p>
+    </section>
+    <section data-from="0.215" data-to="0.28">
+      <p>First roofs. One by one, the windows go dark. That is my signal.</p>
+    </section>
+    <section data-from="0.335" data-to="0.405">
+      <p>A dog saw me. We have an understanding.</p>
+    </section>
+    <section data-from="0.47" data-to="0.535">
+      <p>Midnight. Everyone is asleep, except one window. There is always one.</p>
+    </section>
+    <section data-from="0.6" data-to="0.655">
+      <p>Last parcel delivered. I took one biscuit. It would have been rude not to.</p>
+    </section>
+    <section data-from="0.695" data-to="0.745">
+      <p>A star fell. I didn’t make a wish. Tonight that is other people’s job.</p>
+    </section>
+    <section data-from="0.77" data-to="0.815">
+      <p>A fox crossed the snow, very sure of where it was going.</p>
+    </section>
+    <section data-from="0.83" data-to="0.872">
+      <p>Turning for home. One line of paw prints, and the rest of the snow untouched.</p>
+    </section>
+    <section data-from="0.945" data-to="2">
+      <p class="title">Merry Christmas</p>
+      <p class="small">Boots off, kettle on.<br>See you next year. <span class="sign">S.</span></p>
+      <p class="credit">Made by <a href="https://www.bennison.in">Bennison Devadoss</a></p>
+    </section>
+  </div>
+</main>
+
+<div id="controls">
+  <button id="drift" type="button">Let the night pass</button>
+  <button id="sound" type="button">Play music</button>
+</div>
+
+<div id="track" aria-hidden="true"></div>
+<script src="night.js"></script>
+</body>
+</html>
