@@ -45,10 +45,10 @@
       <p>A dog saw me. We have an understanding.</p>
     </section>
     <section data-from="0.47" data-to="0.535">
-      <p>Midnight. Everyone is asleep, except one window. There is always one.</p>
+      <p data-sent="Midnight. Everyone is asleep, except {to}. There is always one.">Midnight. Everyone is asleep, except one window. There is always one.</p>
     </section>
     <section data-from="0.6" data-to="0.655">
-      <p>Last parcel delivered. I took one biscuit. It would have been rude not to.</p>
+      <p data-sent="Last parcel delivered. It was for {to}. {from} chose it with care.">Last parcel delivered. I took one biscuit. It would have been rude not to.</p>
     </section>
     <section data-from="0.695" data-to="0.745">
       <p>A star fell. I didn’t make a wish. Tonight that is other people’s job.</p>
@@ -61,30 +61,29 @@
     </section>
     <section data-from="0.945" data-to="2">
       <p class="title">Merry Christmas</p>
-      <p class="small sent" hidden></p>
-      <p class="small">Boots off, kettle on.<br>See you next year. <span class="sign">S.</span></p>
-      <p class="credit"><button class="open-note" type="button" aria-haspopup="dialog">Read a note from Bennison</button></p>
+      <p class="small sent" hidden><button class="open-gift" type="button" aria-haspopup="dialog" data-sent="{from} left a parcel at your door. Open it."></button></p>
+      <p class="small farewell">Boots off, kettle on.<br>See you next year. <span class="sign">S.</span></p>
+      <p class="credit"><button class="open-send" type="button" aria-haspopup="dialog">There is room for one more parcel. Who is it for?</button></p>
       <p class="credit">Made by <a href="https://www.bennison.in">Bennison Devadoss</a></p>
     </section>
   </div>
 </main>
 
-<dialog id="note" class="letter" aria-labelledby="note-title">
-  <form method="dialog"><button class="close" aria-label="Close the note">Close</button></form>
-  <h2 id="note-title">Merry Christmas</h2>
-  <p>However you found your way here, I’m glad you did.</p>
-  <p>I hope Christmas gives you time to slow down, share a good meal, and be with the people who matter most to you. And if you’re far from them this year, I hope a call home brings them a little closer.</p>
-  <p>Thank you for visiting. I wish you peace, good health and a joyful year ahead.</p>
-  <p class="from">Warm wishes,<br><span>Bennison</span></p>
+<dialog id="gift" class="letter" aria-labelledby="gift-title">
+  <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+  <h2 id="gift-title" data-sent="For {to}"></h2>
+  <p id="gift-message"></p>
+  <p class="from">With warm wishes,<br><span data-sent="{from}"></span></p>
 </dialog>
 
 <dialog id="send" class="letter" aria-labelledby="send-title">
   <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
   <h2 id="send-title">Send this to someone</h2>
-  <p>They will be greeted by name when they open your link.</p>
+  <p>They will find their name in the story, and a parcel from you in the morning.</p>
   <form id="names" class="names">
     <label>To <input id="to" maxlength="30" autocomplete="off" required placeholder="Their name"></label>
     <label>From <input id="from" maxlength="30" autocomplete="off" placeholder="Your name"></label>
+    <label class="full">A short message, if you like <input id="message" maxlength="100" autocomplete="off" placeholder="I miss our long talks."></label>
     <p id="preview" class="preview"></p>
     <button type="submit" class="fill">Copy the link</button>
     <button type="button" class="fill" id="share" hidden>Share</button>

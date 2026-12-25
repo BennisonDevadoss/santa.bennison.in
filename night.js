@@ -10,9 +10,16 @@ const sections = [...document.querySelectorAll("#log section")].map((el) => ({
   el,
   from: Number(el.dataset.from),
   to: Number(el.dataset.to),
-  links: [...el.querySelectorAll("a, .open-note")],
+  links: [...el.querySelectorAll("a, button")],
 }));
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/* When the link carries a name (see "Letters" below), one house in the village is theirs. */
+let guest = null;
+let home; // that house: the one still awake at midnight
+let opening = false;
+let opened = 0; // the parcel's lid, 0..1
+let parcelAt = null; // where the parcel can be tapped, once it is morning
 
 /* ── Helpers ── */
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -154,11 +161,11 @@ function build() {
   });
 
   // The one window still lit at midnight: the house nearest the middle of the view.
-  const awake = houses.reduce((a, b) => {
+  home = houses.reduce((a, b) => {
     const off = (h) => Math.abs(h.x - 0.5 * 0.24 * W - W * 0.42);
     return off(b) < off(a) ? b : a;
   });
-  awake.bed = 0.63;
+  home.bed = 0.63;
 
   // A gift leaves the sleigh when it is above the house.
   for (let t = SLEIGH_FROM; t < SLEIGH_TO; t += 0.001) {
@@ -229,6 +236,8 @@ function drawHouse(h, x, t, now, L) {
   const day = smooth(0.9, 1, t);
 
   if (on > 0) glow(x, y - wall * 0.5, s * 3.2, WARM, on * 0.34 * (1 - day * 0.8));
+
+  if (guest && h === home) glow(x, y - wall * 0.5, s * 4.6, WARM, on * 0.26 * (1 - day)); // a little warmer than the rest
 
   // Chimney, and smoke while someone is up
   ctx.fillStyle = css(L.walls);
@@ -655,6 +664,8 @@ function draw(t, now, dt) {
     }
   });
 
+  drawParcel(t, t * layers[2].slide * W, now, dt); // in front of every tree
+
   ctx.fillStyle = css(mix(IVORY, [255, 255, 255], 0.5));
   for (const f of flakes) {
     f.y += f.v * dt;
@@ -684,6 +695,47 @@ function drawGifts(t, shift) {
     ctx.arc(x, y, 1.9, 0, 7);
     ctx.fill();
   }
+}
+
+/** The guest's own parcel, waiting in the snow beside their door. */
+function drawParcel(t, shift, now, dt) {
+  parcelAt = null;
+  const shown = guest ? smooth(home.gift + 0.07, home.gift + 0.09, t) : 0;
+  if (shown <= 0) return;
+  if (opening) opened = Math.min(1, opened + dt / 0.6);
+  else if (t < 0.9) opened = 0;
+  const morning = smooth(0.92, 0.96, t);
+  const { s } = home;
+  const x = home.x - shift + s * 1.2;
+  const y = home.y + s * 0.52;
+  const w = s * 0.62;
+  const h = s * 0.46;
+  if (morning > 0.5) parcelAt = { x, y: y - h / 2, r: Math.max(30, s) };
+  const beat = 0.5 + 0.5 * Math.sin(now * 1.6);
+  glow(x, y - h * 0.6, s * (1.5 + opened), hex("#ffb84f"), shown * morning * (0.4 + 0.2 * beat + 0.4 * opened));
+
+  const night = 1 - smooth(0.88, 0.98, t);
+  const red = css(mix(hex("#b5402f"), [24, 30, 58], night * 0.45));
+  const cream = css(mix(hex("#fff3d6"), [70, 80, 120], night * 0.4));
+  ctx.save();
+  ctx.globalAlpha = shown;
+  ctx.translate(x, y);
+  ctx.fillStyle = red;
+  ctx.fillRect(-w / 2, -h, w, h);
+  ctx.fillStyle = cream;
+  ctx.fillRect(-w * 0.08, -h, w * 0.16, h);
+  // Lid and bow tip back as it opens
+  ctx.translate(w * 0.56, -h);
+  ctx.rotate(opened * 0.7);
+  ctx.translate(-w * 0.56, 0);
+  ctx.fillStyle = red;
+  ctx.fillRect(-w * 0.56, -h * 0.26, w * 1.12, h * 0.28);
+  ctx.fillStyle = cream;
+  ctx.fillRect(-w * 0.08, -h * 0.26, w * 0.16, h * 0.28);
+  ctx.beginPath();
+  for (const side of [-1, 1]) ctx.ellipse(side * w * 0.16, -h * 0.4, w * 0.17, h * 0.14, side * -0.45, 0, 7);
+  ctx.fill();
+  ctx.restore();
 }
 
 /* ── Time ── */
@@ -875,10 +927,9 @@ soundButton.addEventListener("click", () => {
   soundButton.textContent = stopSound ? "Stop the music" : "Play music";
 });
 
-/* ── Letters: a note from Bennison, and "Send this to someone" ── */
-const note = document.getElementById("note");
+/* ── Letters: "Send this to someone", and what the sender left ── */
 const send = document.getElementById("send");
-document.querySelector(".open-note").addEventListener("click", () => note.showModal());
+const gift = document.getElementById("gift");
 for (const button of document.querySelectorAll(".open-send")) {
   button.addEventListener("click", () => {
     setDrift(false);
@@ -886,7 +937,7 @@ for (const button of document.querySelectorAll(".open-send")) {
     to.focus();
   });
 }
-for (const letter of [note, send]) {
+for (const letter of [send, gift]) {
   letter.addEventListener("click", (e) => {
     // The padding belongs to the dialog too, so check that the click was really outside it.
     const box = letter.getBoundingClientRect();
@@ -895,42 +946,91 @@ for (const letter of [note, send]) {
   });
 }
 
+document.querySelector(".open-gift").addEventListener("click", openGift);
+/** The lid lifts first, then the letter opens. */
+function openGift() {
+  if (opening || gift.open) return;
+  setDrift(false);
+  if (calm.matches) {
+    opened = 1;
+    wake();
+    return gift.showModal();
+  }
+  opening = true;
+  setTimeout(() => {
+    opening = false;
+    if (guest && ![send, gift].some((d) => d.open)) gift.showModal();
+  }, 650);
+}
+
 /* The names travel in the link after "#", which browsers never send to the server. */
 const to = document.getElementById("to");
 const from = document.getElementById("from");
+const message = document.getElementById("message");
 const preview = document.getElementById("preview");
 const sendStatus = document.getElementById("sendstatus");
 const shareButton = document.getElementById("share");
 
 /** Names only: letters of any script, spaces and simple punctuation. */
-const cleanName = (s) =>
-  [...(s ?? "").replace(/[^\p{L}\p{M}\u200c\u200d .'’&-]/gu, "")].slice(0, 30).join("").trim();
+const cut = (s, max) => [...s].slice(0, max).join("").trim();
+/** "example.com" becomes "example. com": nothing shown here can pass for a web address. */
+const noAddress = (s) => s.replace(/\b(?:https?:|www\.)\S*/giu, "").replace(/\.(?=[\p{L}\p{N}])/gu, ". ");
+const cleanName = (s) => cut(noAddress((s ?? "").replace(/[^\p{L}\p{M}\u200c\u200d .'’&-]/gu, "")), 30);
+/** A message is plain text on one line, without invisible control characters. */
+const cleanMessage = (s) => cut(noAddress((s ?? "").replace(/(?![\u200c\u200d])\p{C}/gu, " ")), 100);
 const greeting = (a, b) => `For ${a}${b ? `, from ${b}` : ""}`;
 
+/* With names in the link, some lines become about them: see data-sent in index.html. */
+const personal = [...document.querySelectorAll("[data-sent]")].map((el) => ({ el, own: el.innerHTML }));
+/** Writes a line with the names in it; the guest's own name is underlined. Text only, never HTML. */
+function fill(el, line, a, b) {
+  el.replaceChildren(
+    ...line.split(/(\{to\}|\{from\})/).map((part) => {
+      if (part !== "{to}") return part === "{from}" ? b : part;
+      const name = document.createElement("span");
+      name.className = "guest-name";
+      name.textContent = a;
+      return name;
+    }),
+  );
+}
 function greet() {
-  const names = new URLSearchParams(window.location.hash.slice(1));
-  const a = cleanName(names.get("to"));
-  const b = cleanName(names.get("from"));
+  const link = new URLSearchParams(window.location.hash.slice(1));
+  const a = cleanName(link.get("to"));
+  const b = cleanName(link.get("from"));
+  guest = a || null;
+  document.documentElement.classList.toggle("guest", !!guest);
+  for (const el of document.querySelectorAll(".sent")) el.hidden = !guest;
+  for (const { el, own } of personal) {
+    if (guest) {
+      fill(el, el.dataset.sent, a, b || "Someone");
+    } else {
+      el.innerHTML = own;
+    }
+  }
+  document.getElementById("gift-message").textContent = cleanMessage(link.get("note")) || "No note inside. Just a quiet night, and a good morning after it.";
   const first = document.querySelector(".for");
-  const end = document.querySelector(".sent");
-  first.hidden = end.hidden = !a;
-  if (!a) return;
-  first.textContent = greeting(a, b);
-  end.textContent = b ? `${a}, with warm wishes from ${b}.` : `${a}, someone was thinking of you.`;
+  first.hidden = !guest;
+  fill(first, guest ? greeting("{to}", b && "{from}") : "", a, b);
+  opened = 0;
+  if (calm.matches) wake();
 }
 function linkFor() {
   const names = new URLSearchParams({ to: cleanName(to.value) });
   if (cleanName(from.value)) names.set("from", cleanName(from.value));
+  if (cleanMessage(message.value)) names.set("note", cleanMessage(message.value));
   return `${window.location.origin}${window.location.pathname}#${names}`;
 }
 function updatePreview() {
   const a = cleanName(to.value);
   to.setCustomValidity(to.value && !a ? "Please use letters for the name." : "");
-  preview.textContent = a ? `It will say: “${greeting(a, cleanName(from.value))}”` : "";
+  const words = cleanMessage(message.value);
+  preview.textContent = a ? `It will say: “${greeting(a, cleanName(from.value))}”${words ? ` and “${words}”` : ""}` : "";
   sendStatus.textContent = "";
 }
 to.addEventListener("input", updatePreview);
 from.addEventListener("input", updatePreview);
+message.addEventListener("input", updatePreview);
 document.getElementById("names").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!cleanName(to.value)) return;
@@ -955,7 +1055,12 @@ window.addEventListener("hashchange", greet);
 greet();
 
 /* ── Start ── */
+const onParcel = (e) => parcelAt && Math.hypot(e.clientX - parcelAt.x, e.clientY - parcelAt.y) < parcelAt.r;
+canvas.addEventListener("pointermove", (e) => {
+  canvas.style.cursor = onParcel(e) ? "pointer" : "";
+});
 canvas.addEventListener("click", (e) => {
+  if (onParcel(e)) return openGift();
   if (!calm.matches && e.clientY < H * 0.6) wishes.push({ x: e.clientX, y: e.clientY, age: 0 });
 });
 let builtW = 0;

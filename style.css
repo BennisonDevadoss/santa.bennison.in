@@ -90,7 +90,7 @@ h1,
   font-size: 1.0625rem;
   font-style: normal;
 }
-section.on .open-note,
+section.on button,
 section.on a {
   pointer-events: auto;
 }
@@ -130,8 +130,9 @@ a {
   outline-offset: 3px;
 }
 
-/* A letter from Bennison, opened from the last scene. */
-.open-note,
+/* Letters: the Send box, and the sender's message. */
+section .open-send,
+.open-gift,
 .close {
   padding: 0.35rem 0;
   border: 0;
@@ -143,7 +144,6 @@ a {
   text-underline-offset: 0.25em;
   cursor: pointer;
 }
-.open-note + *,
 .credit + .credit {
   margin-top: 0.5rem;
 }
@@ -270,4 +270,87 @@ html:has(.letter[open]) {
   section:last-of-type .credit + .credit {
     margin-top: 0.1rem;
   }
+}
+
+/* What the sender left: a letter tied with ribbon, which slips off as it opens. */
+section {
+  overflow-wrap: break-word;
+}
+.open-send,
+.open-gift {
+  text-align: left;
+}
+.sent[hidden] {
+  display: none;
+}
+.names .full {
+  flex-basis: 100%;
+}
+#gift-message {
+  font-size: 1.375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#gift h2 {
+  overflow-wrap: anywhere;
+}
+#gift::before,
+#gift::after {
+  content: "";
+  position: absolute;
+  background: #b5402f;
+  pointer-events: none;
+}
+#gift::before {
+  inset: 0 auto 0 calc(50% - 0.6rem);
+  width: 1.2rem;
+  transform: scaleY(0);
+  transform-origin: bottom;
+}
+#gift::after {
+  inset: calc(50% - 0.6rem) 0 auto;
+  height: 1.2rem;
+  transform: scaleX(0);
+  transform-origin: right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #gift[open]::before {
+    animation: untie-y 0.8s 0.55s cubic-bezier(0.7, 0, 0.3, 1) backwards;
+  }
+  #gift[open]::after {
+    animation: untie-x 0.8s 0.4s cubic-bezier(0.7, 0, 0.3, 1) backwards;
+  }
+  #gift[open] > :not(form) {
+    animation: unfold 0.8s 1.1s ease backwards;
+  }
+}
+@keyframes untie-y {
+  from {
+    transform: scaleY(1);
+  }
+}
+@keyframes untie-x {
+  from {
+    transform: scaleX(1);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Phones: the guest's own line takes the place of the sign-off. */
+@media (max-width: 600px) {
+  .guest .farewell {
+    display: none;
+  }
+}
+
+/* The guest's name, underlined in gold wherever the story mentions them. */
+.guest-name {
+  text-decoration: underline;
+  text-decoration-color: #e0a44a;
+  text-decoration-thickness: max(2px, 0.06em);
+  text-underline-offset: 0.2em;
 }
