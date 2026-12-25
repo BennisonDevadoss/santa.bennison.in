@@ -10,6 +10,7 @@ const sections = [...document.querySelectorAll("#log section")].map((el) => ({
   el,
   from: Number(el.dataset.from),
   to: Number(el.dataset.to),
+  links: [...el.querySelectorAll("a, .open-note")],
 }));
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -708,6 +709,7 @@ function updateText() {
     s.el.style.opacity = o;
     s.el.style.transform = calm.matches ? "" : `translateY(${(1 - o) * (t < s.from ? 10 : -10)}px)`;
     s.el.classList.toggle("on", o > 0.5);
+    for (const link of s.links) link.inert = o <= 0.5; // not reachable while invisible
   }
   labelDrift();
 }
@@ -758,7 +760,7 @@ function setDrift(on) {
 function drift(dt) {
   if (!drifting) return;
   const end = document.documentElement.scrollHeight - window.innerHeight;
-  position = Math.min(end, position + (end / 128) * dt);
+  position = Math.min(end, position + (end / 95) * dt);
   window.scrollTo(0, position);
   if (position >= end) setDrift(false);
 }
@@ -872,6 +874,85 @@ soundButton.addEventListener("click", () => {
   }
   soundButton.textContent = stopSound ? "Stop the music" : "Play music";
 });
+
+/* ── Letters: a note from Bennison, and "Send this to someone" ── */
+const note = document.getElementById("note");
+const send = document.getElementById("send");
+document.querySelector(".open-note").addEventListener("click", () => note.showModal());
+for (const button of document.querySelectorAll(".open-send")) {
+  button.addEventListener("click", () => {
+    setDrift(false);
+    send.showModal();
+    to.focus();
+  });
+}
+for (const letter of [note, send]) {
+  letter.addEventListener("click", (e) => {
+    // The padding belongs to the dialog too, so check that the click was really outside it.
+    const box = letter.getBoundingClientRect();
+    const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+    if (e.target === letter && !inside) letter.close();
+  });
+}
+
+/* The names travel in the link after "#", which browsers never send to the server. */
+const to = document.getElementById("to");
+const from = document.getElementById("from");
+const preview = document.getElementById("preview");
+const sendStatus = document.getElementById("sendstatus");
+const shareButton = document.getElementById("share");
+
+/** Names only: letters of any script, spaces and simple punctuation. */
+const cleanName = (s) =>
+  [...(s ?? "").replace(/[^\p{L}\p{M}\u200c\u200d .'’&-]/gu, "")].slice(0, 30).join("").trim();
+const greeting = (a, b) => `For ${a}${b ? `, from ${b}` : ""}`;
+
+function greet() {
+  const names = new URLSearchParams(window.location.hash.slice(1));
+  const a = cleanName(names.get("to"));
+  const b = cleanName(names.get("from"));
+  const first = document.querySelector(".for");
+  const end = document.querySelector(".sent");
+  first.hidden = end.hidden = !a;
+  if (!a) return;
+  first.textContent = greeting(a, b);
+  end.textContent = b ? `${a}, with warm wishes from ${b}.` : `${a}, someone was thinking of you.`;
+}
+function linkFor() {
+  const names = new URLSearchParams({ to: cleanName(to.value) });
+  if (cleanName(from.value)) names.set("from", cleanName(from.value));
+  return `${window.location.origin}${window.location.pathname}#${names}`;
+}
+function updatePreview() {
+  const a = cleanName(to.value);
+  to.setCustomValidity(to.value && !a ? "Please use letters for the name." : "");
+  preview.textContent = a ? `It will say: “${greeting(a, cleanName(from.value))}”` : "";
+  sendStatus.textContent = "";
+}
+to.addEventListener("input", updatePreview);
+from.addEventListener("input", updatePreview);
+document.getElementById("names").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!cleanName(to.value)) return;
+  const link = linkFor();
+  try {
+    await navigator.clipboard.writeText(link);
+    sendStatus.textContent = "Link copied. Paste it into a message.";
+  } catch {
+    sendStatus.textContent = link; // copying is blocked: show it, to copy by hand
+  }
+});
+shareButton.hidden = !navigator.share;
+shareButton.addEventListener("click", async () => {
+  if (!document.getElementById("names").reportValidity() || !cleanName(to.value)) return;
+  try {
+    await navigator.share({ title: "One quiet night", text: `A quiet night for you, ${cleanName(to.value)}`, url: linkFor() });
+  } catch {
+    // closed without sharing
+  }
+});
+window.addEventListener("hashchange", greet);
+greet();
 
 /* ── Start ── */
 canvas.addEventListener("click", (e) => {
